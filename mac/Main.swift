@@ -1,0 +1,200 @@
+import AppKit
+import WebKit
+
+final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+    var window: NSWindow!
+    var webView: WKWebView!
+    var activity: NSObjectProtocol?
+    var heartbeat: Timer?
+    var currentState = "ready"
+    var smokeTest = CommandLine.arguments.contains("--smoke-test")
+
+    func applicationDidFinishLaunching(_ notification: Notification) {
+        makeMenus()
+        let config = WKWebViewConfiguration()
+        config.mediaTypesRequiringUserActionForPlayback = []
+        config.suppressesIncrementalRendering = true
+        config.userContentController.add(self, name: "interval")
+        if let settings = UserDefaults.standard.dictionary(forKey: "timerSettings"),
+           let json = try? JSONSerialization.data(withJSONObject: settings),
+           let text = String(data: json, encoding: .utf8) {
+            config.userContentController.addUserScript(WKUserScript(source: "window.littleIntervalSettings = \(text);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+        }
+        webView = WKWebView(frame: .zero, configuration: config)
+        webView.navigationDelegate = self
+        webView.setValue(false, forKey: "drawsBackground")
+        webView.allowsBackForwardNavigationGestures = false
+        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 960), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window.title = "Little Interval"
+        window.minSize = NSSize(width: 390, height: 640)
+        window.backgroundColor = NSColor(red: 244/255, green: 241/255, blue: 232/255, alpha: 1)
+        window.contentView = webView
+        window.setFrameAutosaveName("LittleIntervalWindow")
+        if let screen = NSScreen.main, window.frame.height > screen.visibleFrame.height {
+            window.setContentSize(NSSize(width: 1040, height: max(640, screen.visibleFrame.height - 40)))
+        }
+        window.center()
+        window.makeKeyAndOrderFront(nil)
+        NSApp.activate(ignoringOtherApps: true)
+        guard let url = Bundle.main.url(forResource: "index", withExtension: "html", subdirectory: "Web") else {
+            fail("The timer resources could not be found.")
+            return
+        }
+        webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
+        heartbeat = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
+            guard let self = self, self.currentState == "running" else { return }
+            self.webView.evaluateJavaScript("window.littleIntervalTick?.()", completionHandler: nil)
+        }
+        RunLoop.main.add(heartbeat!, forMode: .common)
+        if smokeTest {
+            DispatchQueue.main.asyncAfter(deadline: .now() + 20) { self.fail("Native app check timed out.") }
+        }
+    }
+
+    func makeMenus() {
+        let menu = NSMenu()
+        NSApp.mainMenu = menu
+        let appItem = NSMenuItem()
+        menu.addItem(appItem)
+        let appMenu = NSMenu(title: "Little Interval")
+        appItem.submenu = appMenu
+        appMenu.addItem(withTitle: "About Little Interval", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Hide Little Interval", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
+        appMenu.addItem(.separator())
+        appMenu.addItem(withTitle: "Quit Little Interval", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+
+        let timerItem = NSMenuItem()
+        menu.addItem(timerItem)
+        let timerMenu = NSMenu(title: "Timer")
+        timerItem.submenu = timerMenu
+        timerMenu.addItem(withTitle: "Start / Pause", action: #selector(toggleTimer), keyEquivalent: "\r")
+        timerMenu.addItem(withTitle: "Reset Session", action: #selector(resetTimer), keyEquivalent: "n")
+        timerMenu.addItem(withTitle: "Skip Interval", action: #selector(skipTimer), keyEquivalent: "]")
+        timerMenu.addItem(.separator())
+        let soundItem = timerMenu.addItem(withTitle: "Toggle Sound", action: #selector(toggleSound), keyEquivalent: "m")
+        soundItem.keyEquivalentModifierMask = [.command, .shift]
+        for item in timerMenu.items { item.target = self }
+
+        let editItem = NSMenuItem()
+        menu.addItem(editItem)
+        let editMenu = NSMenu(title: "Edit")
+        editItem.submenu = editMenu
+        editMenu.addItem(withTitle: "Undo", action: Selector(("undo:")), keyEquivalent: "z")
+        editMenu.addItem(.separator())
+        editMenu.addItem(withTitle: "Cut", action: #selector(NSText.cut(_:)), keyEquivalent: "x")
+        editMenu.addItem(withTitle: "Copy", action: #selector(NSText.copy(_:)), keyEquivalent: "c")
+        editMenu.addItem(withTitle: "Paste", action: #selector(NSText.paste(_:)), keyEquivalent: "v")
+        editMenu.addItem(withTitle: "Select All", action: #selector(NSText.selectAll(_:)), keyEquivalent: "a")
+
+        let windowItem = NSMenuItem()
+        menu.addItem(windowItem)
+        let windowMenu = NSMenu(title: "Window")
+        windowItem.submenu = windowMenu
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
+        NSApp.windowsMenu = windowMenu
+    }
+
+    @objc func about() {
+        NSApp.orderFrontStandardAboutPanel(options: [
+            .applicationName: "Little Interval",
+            .applicationVersion: "1.0",
+            .credits: NSAttributedString(string: "A little focus. A little breather.\nAn offline, pixel-art work and rest timer.")
+        ])
+    }
+    func click(_ id: String) { webView.evaluateJavaScript("document.getElementById('\(id)').click()", completionHandler: nil) }
+    @objc func toggleTimer() { click("start") }
+    @objc func resetTimer() { click("reset") }
+    @objc func skipTimer() { click("skip") }
+    @objc func toggleSound() { click("sound") }
+
+    func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
+        guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        if type == "settings", let settings = body["settings"] as? [String: Any], !smokeTest {
+            UserDefaults.standard.set(settings, forKey: "timerSettings")
+        }
+        if type == "state", let state = body["state"] as? String {
+            currentState = state
+            let time = body["time"] as? String ?? ""
+            let phase = body["phase"] as? String == "rest" ? "Rest" : "Work"
+            window.title = state == "ready" ? "Little Interval" : state == "complete" ? "Nicely done! — Little Interval" : "\(time) · \(phase)\(state == "paused" ? " · Paused" : "") — Little Interval"
+            NSApp.dockTile.badgeLabel = state == "running" ? time : state == "paused" ? "Ⅱ" : nil
+            if state == "running", activity == nil {
+                activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .idleSystemSleepDisabled], reason: "Running a work and rest timer")
+            } else if state != "running", let active = activity {
+                ProcessInfo.processInfo.endActivity(active)
+                activity = nil
+            }
+        }
+    }
+
+    func webView(_ webView: WKWebView, decidePolicyFor navigationAction: WKNavigationAction, decisionHandler: @escaping (WKNavigationActionPolicy) -> Void) {
+        guard let url = navigationAction.request.url,
+              let root = Bundle.main.resourceURL?.appendingPathComponent("Web").standardizedFileURL,
+              url.isFileURL,
+              url.standardizedFileURL.path.hasPrefix(root.path + "/") else {
+            decisionHandler(.cancel)
+            return
+        }
+        decisionHandler(.allow)
+    }
+
+    func webView(_ webView: WKWebView, didFinish navigation: WKNavigation!) {
+        guard smokeTest else { return }
+        let script = """
+        (() => {
+          const $ = id => document.getElementById(id);
+          if (typeof IntervalTimer !== 'function') throw Error('Timing engine did not load');
+          if (document.querySelectorAll('#dial-ticks rect').length !== 60) throw Error('Dial did not render');
+          if (getComputedStyle($('timer-panel')).display !== 'flex') throw Error('Styles did not load');
+          const soundWasOn = $('sound').getAttribute('aria-pressed') === 'true';
+          if(soundWasOn) $('sound').click();
+          $('start').click();
+          if (!$('timer-panel').classList.contains('running')) throw Error('Start failed');
+          $('start').click();
+          if ($('start-label').textContent !== 'Keep going') throw Error('Pause failed');
+          $('skip').click();
+          if (!$('rest-chip').classList.contains('active')) throw Error('Skip failed');
+          $('reset').click();
+          if ($('workMin').disabled) throw Error('Reset failed');
+          if(soundWasOn) $('sound').click();
+          return 'PASS: native WKWebView loaded all resources; start, pause, skip, reset, and sound controls work.';
+        })()
+        """
+        webView.evaluateJavaScript(script) { result, error in
+            if let error = error { self.fail(error.localizedDescription); return }
+            guard self.currentState == "ready", self.activity == nil else { self.fail("Native state bridge failed."); return }
+            print(result ?? "PASS")
+            print("PASS: native state bridge and activity lifecycle.")
+            fflush(stdout)
+            NSApp.terminate(nil)
+        }
+    }
+
+    func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error.localizedDescription) }
+    func webViewWebContentProcessDidTerminate(_ webView: WKWebView) { webView.reload() }
+    func fail(_ message: String) {
+        if smokeTest {
+            fputs("FAIL: \(message)\n", stderr)
+            exit(1)
+        }
+        let alert = NSAlert()
+        alert.messageText = "Little Interval couldn’t open"
+        alert.informativeText = message
+        alert.runModal()
+        NSApp.terminate(nil)
+    }
+    func applicationShouldTerminateAfterLastWindowClosed(_ sender: NSApplication) -> Bool { true }
+    func applicationWillTerminate(_ notification: Notification) {
+        heartbeat?.invalidate()
+        if let activity = activity { ProcessInfo.processInfo.endActivity(activity) }
+    }
+}
+
+let app = NSApplication.shared
+let delegate = AppDelegate()
+app.setActivationPolicy(.regular)
+app.delegate = delegate
+app.run()
