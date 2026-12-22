@@ -54,6 +54,7 @@ button:focus-visible, input:focus-visible { outline: 3px solid #f4c582; outline-
 .icon-button:disabled { opacity: .45; }
 .native-only { visibility: hidden; }
 .native .native-only { visibility: visible; }
+#minimize-slot { visibility: hidden; }
 #sound[aria-pressed="false"] svg { opacity: .35; }
 #settings-toggle[aria-expanded="true"] { background: #e6cf9e; }
 .start-button { display: flex; align-items: center; justify-content: center; gap: 11px; width: 126px; height: 36px; padding: 0 10px; border: 3px solid #162019; background: #253429; color: #f7f0d8; box-shadow: inset 0 2px #54624c, 0 3px #162019; font: 900 13px var(--mono); }

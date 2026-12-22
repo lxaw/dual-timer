@@ -231,9 +231,16 @@
   }
   $('settings-toggle').addEventListener('click', toggleSettings);
   $('close-window').addEventListener('click', () => native?.postMessage({ type: 'close' }));
-  $('minimize-window').addEventListener('click', () => native?.postMessage({ type: 'minimize' }));
+  // Report the visible case and button positions in WebKit points from the top left.
   if (native) new ResizeObserver(() => {
-    native.postMessage({ type: 'resize', height: Math.ceil($('timer-panel').getBoundingClientRect().height) });
+    const shell = document.querySelector('.case-outline').getBoundingClientRect();
+    const controls = document.querySelector('.control-bar').getBoundingClientRect();
+    const button = $('minimize-slot').getBoundingClientRect();
+    native.postMessage({
+      type: 'resize', height: Math.ceil($('timer-panel').getBoundingClientRect().height),
+      faces: [shell.left, shell.top, shell.width, controls.top - shell.top],
+      minimize: [button.left, button.top, button.width, button.height]
+    });
   }).observe($('timer-panel'));
   updatePlan();
   function tick() {

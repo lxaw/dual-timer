@@ -7,13 +7,33 @@ final class TimerWindow: NSWindow {
 }
 
 final class DragHandle: NSView {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
     override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
     override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+}
+
+// A native control also accepts the click that activates the clock.
+final class MinimizeButton: NSButton {
+    override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
+
+    override func draw(_ dirtyRect: NSRect) {
+        let ink = NSColor(srgbRed: 0.125, green: 0.17, blue: 0.145, alpha: 1)
+        ink.setFill()
+        bounds.fill()
+        let fill = isHighlighted ? NSColor(srgbRed: 0.85, green: 0.60, blue: 0.22, alpha: 1)
+                                 : NSColor(srgbRed: 1, green: 0.8, blue: 0.35, alpha: 1)
+        fill.setFill()
+        bounds.insetBy(dx: 2, dy: 2).fill()
+        ink.setFill()
+        NSRect(x: bounds.midX - 7, y: bounds.midY - 2, width: 14, height: 4).fill()
+    }
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var webView: WKWebView!
+    let clockFaces = DragHandle(frame: .zero)
+    let minimizeButton = MinimizeButton(frame: .zero)
     var activity: NSObjectProtocol?
     var heartbeat: Timer?
     var currentState = "ready"
@@ -22,10 +42,11 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     func applicationDidFinishLaunching(_ notification: Notification) {
         makeMenus()
         let config = WKWebViewConfiguration()
+        if smokeTest { config.websiteDataStore = .nonPersistent() }
         config.mediaTypesRequiringUserActionForPlayback = []
         config.suppressesIncrementalRendering = true
         config.userContentController.add(self, name: "interval")
-        if let settings = UserDefaults.standard.dictionary(forKey: "timerSettings"),
+        if !smokeTest, let settings = UserDefaults.standard.dictionary(forKey: "timerSettings"),
            let json = try? JSONSerialization.data(withJSONObject: settings),
            let text = String(data: json, encoding: .utf8) {
             config.userContentController.addUserScript(WKUserScript(source: "window.littleIntervalSettings = \(text);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
@@ -37,6 +58,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         window = TimerWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 310), styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
         window.title = "Little Interval"
         window.isOpaque = false
+        window.isMovable = true
         window.isReleasedWhenClosed = false
         window.backgroundColor = .clear
         window.hasShadow = false
@@ -45,10 +67,19 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.frame = container.bounds
         webView.autoresizingMask = [.width, .height]
         container.addSubview(webView)
-        let dragHandle = DragHandle(frame: NSRect(x: 271, y: 252, width: 38, height: 48))
-        dragHandle.autoresizingMask = [.minYMargin]
-        dragHandle.toolTip = "Drag to move"
-        container.addSubview(dragHandle)
+        let bridge = DragHandle(frame: NSRect(x: 271, y: 252, width: 38, height: 48))
+        bridge.autoresizingMask = [.minYMargin]
+        for handle in [bridge, clockFaces] {
+            handle.toolTip = "Drag to move"
+            container.addSubview(handle)
+        }
+        minimizeButton.isBordered = false
+        minimizeButton.title = ""
+        minimizeButton.toolTip = "Minimize (⌘M)"
+        minimizeButton.setAccessibilityLabel("Minimize timer")
+        minimizeButton.target = self
+        minimizeButton.action = #selector(minimizeTimer)
+        container.addSubview(minimizeButton)
         window.center()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -89,8 +120,8 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         timerMenu.addItem(withTitle: "Reset Session", action: #selector(resetTimer), keyEquivalent: "n")
         timerMenu.addItem(withTitle: "Skip Interval", action: #selector(skipTimer), keyEquivalent: "]")
         timerMenu.addItem(.separator())
-        let soundItem = timerMenu.addItem(withTitle: "Toggle Sound", action: #selector(toggleSound), keyEquivalent: "m")
-        soundItem.keyEquivalentModifierMask = [.command, .shift]
+        // Use the shifted character so Toggle Sound leaves plain ⌘M to Minimize.
+        timerMenu.addItem(withTitle: "Toggle Sound", action: #selector(toggleSound), keyEquivalent: "M")
         timerMenu.addItem(withTitle: "Settings…", action: #selector(toggleSettings), keyEquivalent: ",")
         for item in timerMenu.items { item.target = self }
 
@@ -109,7 +140,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         menu.addItem(windowItem)
         let windowMenu = NSMenu(title: "Window")
         windowItem.submenu = windowMenu
-        windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
+        windowMenu.addItem(withTitle: "Minimize", action: #selector(minimizeTimer), keyEquivalent: "m").target = self
         NSApp.windowsMenu = windowMenu
     }
 
@@ -126,18 +157,36 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func skipTimer() { click("skip") }
     @objc func toggleSound() { click("sound") }
     @objc func toggleSettings() { click("settings-toggle") }
+    @objc func minimizeTimer() {
+        // performMiniaturize needs a title-bar button, which this window doesn't have.
+        if !window.isMiniaturized { window.miniaturize(nil) }
+    }
+
+    func applicationShouldHandleReopen(_ sender: NSApplication, hasVisibleWindows flag: Bool) -> Bool {
+        if window.isMiniaturized { window.deminiaturize(nil) }
+        window.makeKeyAndOrderFront(nil)
+        return false
+    }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
         if type == "close" { window.close(); return }
-        if type == "minimize" { window.miniaturize(nil); return }
-        if type == "resize", let height = body["height"] as? Double, height.isFinite {
+        if type == "resize", let height = body["height"] as? Double, height.isFinite,
+           let faces = body["faces"] as? [Double], faces.count == 4,
+           let button = body["minimize"] as? [Double], button.count == 4 {
             let newHeight = CGFloat(max(240, min(760, height)))
             var frame = window.frame
             frame.origin.y += frame.height - newHeight
             frame.size.height = newHeight
             if let screen = window.screen, frame.minY < screen.visibleFrame.minY { frame.origin.y = screen.visibleFrame.minY }
             window.setFrame(frame, display: true)
+            // AppKit's content origin is at the bottom left. Keep the controls
+            // aligned when the settings drawer changes the window height.
+            func nativeFrame(_ rect: [Double]) -> NSRect {
+                NSRect(x: rect[0], y: newHeight - rect[1] - rect[3], width: rect[2], height: rect[3])
+            }
+            clockFaces.frame = nativeFrame(faces)
+            minimizeButton.frame = nativeFrame(button)
             return
         }
         if type == "settings", let settings = body["settings"] as? [String: Any], !smokeTest {
@@ -207,9 +256,61 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             guard !self.window.isOpaque, self.window.backgroundColor.alphaComponent == 0, !self.window.styleMask.contains(.titled) else { self.fail("Native window is not transparent and borderless."); return }
             print(result ?? "PASS")
             print("PASS: native state bridge and activity lifecycle.")
-            fflush(stdout)
-            NSApp.terminate(nil)
+            Task { @MainActor in
+                do { try await self.checkWindowControls() }
+                catch { self.fail(error.localizedDescription) }
+            }
         }
+    }
+
+    // Exercise the actual window as well as the web content. Use only this
+    // app's menu and controls so the test needs no system accessibility access.
+    @MainActor private func checkWindowControls() async throws {
+        func pressCommandM(shift: Bool = false) {
+            let key = shift ? "M" : "m"
+            guard let event = NSEvent.keyEvent(with: .keyDown, location: .zero,
+                modifierFlags: shift ? [.command, .shift] : .command,
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, characters: key, charactersIgnoringModifiers: key, isARepeat: false, keyCode: 46),
+                NSApp.mainMenu?.performKeyEquivalent(with: event) == true
+            else { return fail("Menu shortcut was not handled.") }
+        }
+        pressCommandM(shift: true)
+        try await Task.sleep(nanoseconds: 250_000_000)
+        let sound = try await webView.evaluateJavaScript("document.getElementById('sound').getAttribute('aria-pressed')")
+        guard sound as? String == "false", !window.isMiniaturized else { return fail("Shift-Command-M failed.") }
+        toggleTimer()
+        for useShortcut in [false, true] {
+            let trigger = useShortcut ? "Command-M" : "Yellow button"
+            if useShortcut { toggleSettings() }
+            try await Task.sleep(nanoseconds: 300_000_000)
+            guard let content = window.contentView, window.isMovable,
+                  clockFaces.acceptsFirstMouse(for: nil), minimizeButton.acceptsFirstMouse(for: nil)
+            else { return fail("Clock cannot respond to the first mouse click.") }
+            func target(_ x: CGFloat, _ y: CGFloat) -> NSView? {
+                content.hitTest(NSPoint(x: x, y: content.bounds.height - y))
+            }
+            guard target(150, 155) === clockFaces, target(430, 155) === clockFaces, target(290, 250) === clockFaces,
+                  target(150, 25)?.isDescendant(of: webView) == true,
+                  target(290, 285)?.isDescendant(of: webView) == true,
+                  target(81, 285) === minimizeButton
+            else { return fail("Drag or button target is misaligned.") }
+            if useShortcut { pressCommandM() } else { minimizeButton.performClick(nil) }
+            try await Task.sleep(nanoseconds: 800_000_000)
+            guard window.isMiniaturized, currentState == "running", activity != nil
+            else { return fail("\(trigger): minimized=\(window.isMiniaturized), visible=\(window.isVisible), session=\(currentState), activity=\(activity != nil)") }
+            let badge = NSApp.dockTile.badgeLabel
+            try await Task.sleep(nanoseconds: 1_400_000_000)
+            guard window.isMiniaturized, badge != nil, badge != NSApp.dockTile.badgeLabel
+            else { return fail("Countdown did not advance in the Dock.") }
+            _ = applicationShouldHandleReopen(NSApp, hasVisibleWindows: false)
+            try await Task.sleep(nanoseconds: 900_000_000)
+            guard window.isVisible, !window.isMiniaturized, currentState == "running"
+            else { return fail("Restoring a running timer failed.") }
+        }
+        print("PASS: drag and button targets, Shift-Command-M, minimize button, Command-M, Dock countdown and restore.")
+        fflush(stdout)
+        NSApp.terminate(nil)
     }
 
     func webView(_ webView: WKWebView, didFailProvisionalNavigation navigation: WKNavigation!, withError error: Error) { fail(error.localizedDescription) }

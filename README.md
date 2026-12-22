@@ -31,7 +31,8 @@ bash mac/build.sh "$HOME/Desktop/Little Interval.app"
 - Press **Space** to start or pause when you aren’t editing a field or focused on a button.
 - Use the speaker button to toggle the mechanical clicks. Completion uses a double click.
 - Reset an active session to change its durations. Settings are remembered on this Mac.
-- Drag the center bridge between the paddles to move the timer. Use the × and − buttons to close or minimize it.
+- Drag either clock face, the status strip, or the bridge between the paddles to move the timer.
+- Click the yellow **−** at the lower left or press **⌘M** to minimize. Click the Dock icon to restore the timer. The **×** closes the app and ends the session.
 - Mac shortcuts: **⌘ Return** starts/pauses, **⌘ N** resets, **⌘ ]** skips, **⇧ ⌘ M** toggles sound, and **⌘ ,** opens settings.
 
 The timer uses deadlines to account for elapsed time when callbacks are delayed. The Mac app keeps running when minimized and prevents idle system sleep during a running session. Pausing or resetting releases that sleep prevention. Keep the app open during your session; closing it ends the session, while retaining your settings.
@@ -64,4 +65,4 @@ The timing assertions cover phase boundaries, pause/resume, background catch-up,
 
 The chess-clock interface passed 32 additional UI and audio assertions, including paddle switching, automatic transitions, completion, input bounds, compact layout, and an offline-rendered click checked for an audible signal, no clipping, and decay to silence.
 
-The native smoke test checks bundled resource loading, segmented displays, transparent styling, settings visibility, paddles, start/pause/skip/reset, sound toggling, native state updates, and sleep-prevention lifecycle. It also verifies that the Mac window is transparent and borderless.
+The native smoke test checks the timer controls and verifies that the Mac window is transparent and borderless. With settings closed and open, it checks where clicks land on both displays and the controls. It minimizes and restores a running timer with the yellow button and the ⌘M shortcut, using isolated test settings.

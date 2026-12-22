@@ -29,7 +29,10 @@
       </div>
       <div class="clock-meta"><span id="status">READY</span><span>ROUND <b id="round-label" aria-label="Round 1 of 4">1 / 4</b></span></div>
       <div class="control-bar">
-        <div class="window-controls"><button class="utility-button native-only" id="close-window" aria-label="Close timer" title="Close">×</button><button class="utility-button native-only" id="minimize-window" aria-label="Minimize timer" title="Minimize">−</button></div>
+        <div class="window-controls">
+          <button class="utility-button native-only" id="close-window" aria-label="Close timer" title="Close">×</button>
+          <span class="utility-button" id="minimize-slot" aria-hidden="true"></span>
+        </div>
         <div class="timer-controls">
           <button class="icon-button" id="reset" aria-label="Reset session" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
           <button class="start-button" id="start"><span id="start-icon" aria-hidden="true">▶</span><span id="start-label">Start</span></button>
