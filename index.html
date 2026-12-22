@@ -9,50 +9,43 @@
   <script src="app.js" defer></script>
 </head>
 <body>
-  <main class="timer-device" id="timer-panel" aria-label="Interval timer">
-    <div class="utility-controls">
-      <div class="window-controls">
-        <button class="utility-button native-only" id="close-window" aria-label="Close timer" title="Close">×</button>
-        <button class="utility-button native-only" id="minimize-window" aria-label="Minimize timer" title="Minimize">−</button>
-      </div>
-      <div class="preferences-controls">
-        <button class="utility-button" id="sound" aria-label="Turn sound off" aria-pressed="true" title="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8v8M20 5v14"/></svg></button>
-        <button class="utility-button" id="settings-toggle" aria-label="Timer settings" aria-expanded="false" aria-controls="settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4h4v3h2v4h-2v3h-4v4H9v-4H5v-3H3v-4h2V7h4z"/><path d="M10 10h4v4h-4z"/></svg></button>
-      </div>
+  <main class="timer-device" id="timer-panel" aria-label="Work and rest chess clock">
+    <div class="paddles" aria-label="Clock paddles">
+      <button class="paddle work-paddle" id="work-paddle" aria-label="Start work timer" title="Start work timer"><span class="paddle-grip" aria-hidden="true"></span></button>
+      <button class="paddle rest-paddle" id="rest-paddle" aria-label="Rest paddle inactive" title="Rest paddle inactive" disabled><span class="paddle-grip" aria-hidden="true"></span></button>
     </div>
-    <div class="watch-wrap">
-      <svg class="stopwatch" viewBox="0 0 400 410" role="img" aria-labelledby="watch-title watch-desc"><title id="watch-title">Analog interval stopwatch</title><desc id="watch-desc">The hand moves around the face as the current interval progresses.</desc>
-              <path d="M173 6h54v12h-8v24h-38V18h-8z" fill="#38483c"/><path d="M181 6h38v8h-38z" fill="#829079"/><path d="M181 19h38v8h-38z" fill="#59674f"/>
-              <path d="m311 60 15-15 25 25-15 15z" fill="#38483c"/><path d="m321 50 5-5 25 25-5 5z" fill="#829079"/>
-              <path d="M144 40h112v10h40v16h28v24h20v32h16v40h10v104h-10v40h-16v32h-20v24h-28v16h-40v10H144v-10h-40v-16H76v-24H56v-32H40v-40H30V162h10v-40h16V90h20V66h28V50h40z" fill="#d8d6c7" transform="translate(0 8)"/>
-              <path d="M144 40h112v10h40v16h28v24h20v32h16v40h10v104h-10v40h-16v32h-20v24h-28v16h-40v10H144v-10h-40v-16H76v-24H56v-32H40v-40H30V162h10v-40h16V90h20V66h28V50h40z" fill="#344338"/>
-              <path d="M146 50h108v10h38v16h26v22h18v28h16v40h8v96h-8v40h-16v28h-18v22h-26v16h-38v10H146v-10h-38v-16H82v-22H64v-28H48v-40h-8v-96h8v-40h16V98h18V76h26V60h38z" fill="#8b9980"/>
-              <path d="M149 61h102v10h36v14h23v22h17v26h14v37h8v88h-8v37h-14v26h-17v22h-23v14h-36v10H149v-10h-36v-14H90v-22H73v-26H59v-37h-8v-88h8v-37h14v-26h17V85h23V71h36z" fill="#faf8ed"/>
-              <g id="dial-ticks"></g>
-              <g class="dial-numbers" fill="#65705e" text-anchor="middle"><text x="200" y="111">60</text><text x="305" y="220">15</text><text x="200" y="330">30</text><text x="94" y="220">45</text></g>
-              <text id="status" x="200" y="151" text-anchor="middle">READY</text>
-              <g id="watch-hand"><path d="M196 106h8v135h-8z" fill="var(--phase-color)"/><path d="M198 101h4v8h-4z" fill="var(--phase-color)"/></g>
-              <path d="M191 205h18v18h-18z" fill="#344338"/><path d="M197 211h6v6h-6z" fill="#faf8ed"/>
-              <text id="watch-time" x="200" y="267" text-anchor="middle">25:00</text>
-              <text id="watch-phase" x="200" y="290" text-anchor="middle">WORK</text>
-            <text id="round-label" x="200" y="309" text-anchor="middle" aria-label="Round 1 of 4">1 / 4</text>
-            </svg>
-    </div>
-    <div class="controls-housing">
-      <div class="timer-controls">
-        <button class="icon-button" id="reset" aria-label="Reset session" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
-        <button class="start-button" id="start"><span id="start-icon" aria-hidden="true">▶</span><span id="start-label">Start</span></button>
-        <button class="icon-button" id="skip" aria-label="Skip current interval" title="Skip" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button>
+    <div class="case-outline"><div class="clock-case">
+      <div class="display-bank">
+        <section class="clock-display work-display active" id="work-display" aria-label="Work timer">
+          <div class="display-heading"><h1>WORK</h1><span class="active-light" aria-hidden="true"></span></div>
+          <div class="digital-time"><svg id="work-digits" aria-hidden="true" viewBox="0 0 162 54"></svg><output class="sr-only" id="work-time" aria-label="Work time remaining">25:00</output></div>
+          <div class="display-footer"><span id="work-state">READY</span><div class="phase-progress" aria-hidden="true"><span id="work-progress"></span></div></div>
+        </section>
+        <section class="clock-display rest-display" id="rest-display" aria-label="Rest timer">
+          <div class="display-heading"><h2>REST</h2><span class="active-light" aria-hidden="true"></span></div>
+          <div class="digital-time"><svg id="rest-digits" aria-hidden="true" viewBox="0 0 162 54"></svg><output class="sr-only" id="rest-time" aria-label="Rest time remaining">05:00</output></div>
+          <div class="display-footer"><span id="rest-state">NEXT</span><div class="phase-progress" aria-hidden="true"><span id="rest-progress"></span></div></div>
+        </section>
       </div>
-      <button class="settings-summary" id="settings-summary" aria-label="Edit work, rest, and rounds" aria-expanded="false" aria-controls="settings"><span>Work <b id="work-duration">25:00</b></span><span>Rest <b id="rest-duration">05:00</b></span><span id="round-count">×4</span></button>
+      <div class="clock-meta"><span id="status">READY</span><span>ROUND <b id="round-label" aria-label="Round 1 of 4">1 / 4</b></span></div>
+      <div class="control-bar">
+        <div class="window-controls"><button class="utility-button native-only" id="close-window" aria-label="Close timer" title="Close">×</button><button class="utility-button native-only" id="minimize-window" aria-label="Minimize timer" title="Minimize">−</button></div>
+        <div class="timer-controls">
+          <button class="icon-button" id="reset" aria-label="Reset session" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+          <button class="start-button" id="start"><span id="start-icon" aria-hidden="true">▶</span><span id="start-label">Start</span></button>
+          <button class="icon-button" id="skip" aria-label="Skip current interval" title="Skip" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button>
+        </div>
+        <div class="preferences-controls"><button class="utility-button" id="sound" aria-label="Turn sound off" aria-pressed="true" title="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8v8M20 5v14"/></svg></button><button class="utility-button" id="settings-toggle" aria-label="Timer settings" aria-expanded="false" aria-controls="settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4h4v3h2v4h-2v3h-4v4H9v-4H5v-3H3v-4h2V7h4z"/><path d="M10 10h4v4h-4z"/></svg></button></div>
+      </div>
       <section id="settings" aria-label="Timer settings" hidden>
-        <div class="settings-labels" aria-hidden="true"><span>MIN</span><span>SEC</span></div>
-        <div class="phase-setting"><label for="workMin">Work</label><div class="time-inputs"><span class="input-shell"><button type="button" data-adjust="workMin:-1" aria-label="Decrease work minutes">−</button><input id="workMin" type="number" min="0" max="180" value="25" inputmode="numeric" aria-label="Work minutes"><button type="button" data-adjust="workMin:1" aria-label="Increase work minutes">+</button></span><span class="colon">:</span><span class="input-shell"><button type="button" data-adjust="workSec:-1" aria-label="Decrease work seconds">−</button><input id="workSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Work seconds"><button type="button" data-adjust="workSec:1" aria-label="Increase work seconds">+</button></span></div></div>
-        <div class="phase-setting"><label for="restMin">Rest</label><div class="time-inputs"><span class="input-shell"><button type="button" data-adjust="restMin:-1" aria-label="Decrease rest minutes">−</button><input id="restMin" type="number" min="0" max="180" value="5" inputmode="numeric" aria-label="Rest minutes"><button type="button" data-adjust="restMin:1" aria-label="Increase rest minutes">+</button></span><span class="colon">:</span><span class="input-shell"><button type="button" data-adjust="restSec:-1" aria-label="Decrease rest seconds">−</button><input id="restSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Rest seconds"><button type="button" data-adjust="restSec:1" aria-label="Increase rest seconds">+</button></span></div></div>
+        <div class="settings-grid">
+        <div class="phase-setting"><label for="workMin">Work</label><div class="time-inputs" title="Minutes : seconds"><span class="input-shell"><button type="button" data-adjust="workMin:-1" aria-label="Decrease work minutes">−</button><input id="workMin" type="number" min="0" max="180" value="25" inputmode="numeric" aria-label="Work minutes"><button type="button" data-adjust="workMin:1" aria-label="Increase work minutes">+</button></span><span class="colon">:</span><span class="input-shell"><button type="button" data-adjust="workSec:-1" aria-label="Decrease work seconds">−</button><input id="workSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Work seconds"><button type="button" data-adjust="workSec:1" aria-label="Increase work seconds">+</button></span></div></div>
+        <div class="phase-setting"><label for="restMin">Rest</label><div class="time-inputs" title="Minutes : seconds"><span class="input-shell"><button type="button" data-adjust="restMin:-1" aria-label="Decrease rest minutes">−</button><input id="restMin" type="number" min="0" max="180" value="5" inputmode="numeric" aria-label="Rest minutes"><button type="button" data-adjust="restMin:1" aria-label="Increase rest minutes">+</button></span><span class="colon">:</span><span class="input-shell"><button type="button" data-adjust="restSec:-1" aria-label="Decrease rest seconds">−</button><input id="restSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Rest seconds"><button type="button" data-adjust="restSec:1" aria-label="Increase rest seconds">+</button></span></div></div>
         <div class="repeat-setting"><label for="rounds">Rounds</label><div class="round-stepper"><button type="button" data-adjust="rounds:-1" aria-label="Decrease rounds">−</button><input id="rounds" type="number" min="1" max="20" value="4" inputmode="numeric" aria-label="Number of rounds"><button type="button" data-adjust="rounds:1" aria-label="Increase rounds">+</button></div></div>
-        <div class="settings-footer"><span id="settings-note"></span><span id="session-total">Total 2h</span></div>
+        </div><div class="settings-footer"><span id="settings-note"></span><span id="session-total">Total 2h</span></div>
       </section>
-    </div>
+    </div></div>
+    <div class="clock-feet" aria-hidden="true"><span></span><span></span></div>
     <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
   </main>
 </body>

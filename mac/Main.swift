@@ -34,18 +34,18 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.navigationDelegate = self
         webView.setValue(false, forKey: "drawsBackground")
         webView.allowsBackForwardNavigationGestures = false
-        window = TimerWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 480), styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
+        window = TimerWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 310), styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
         window.title = "Little Interval"
         window.isOpaque = false
         window.isReleasedWhenClosed = false
         window.backgroundColor = .clear
         window.hasShadow = false
-        let container = NSView(frame: NSRect(x: 0, y: 0, width: 380, height: 480))
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 580, height: 310))
         window.contentView = container
         webView.frame = container.bounds
         webView.autoresizingMask = [.width, .height]
         container.addSubview(webView)
-        let dragHandle = DragHandle(frame: NSRect(x: 114, y: 397, width: 152, height: 70))
+        let dragHandle = DragHandle(frame: NSRect(x: 271, y: 252, width: 38, height: 48))
         dragHandle.autoresizingMask = [.minYMargin]
         dragHandle.toolTip = "Drag to move"
         container.addSubview(dragHandle)
@@ -116,7 +116,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func about() {
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Little Interval",
-            .applicationVersion: "1.0",
+            .applicationVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1",
             .credits: NSAttributedString(string: "Work and rest interval timer.")
         ])
     }
@@ -132,7 +132,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if type == "close" { window.close(); return }
         if type == "minimize" { window.miniaturize(nil); return }
         if type == "resize", let height = body["height"] as? Double, height.isFinite {
-            let newHeight = CGFloat(max(440, min(760, height)))
+            let newHeight = CGFloat(max(240, min(760, height)))
             var frame = window.frame
             frame.origin.y += frame.height - newHeight
             frame.size.height = newHeight
@@ -175,19 +175,24 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         (() => {
           const $ = id => document.getElementById(id);
           if (typeof IntervalTimer !== 'function') throw Error('Timing engine did not load');
-          if (document.querySelectorAll('#dial-ticks rect').length !== 60) throw Error('Dial did not render');
+          if (document.querySelectorAll('.digital-time svg rect').length < 56) throw Error('Clock digits did not render');
           if (getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)') throw Error('Background is not transparent');
-          if (getComputedStyle($('timer-panel')).width !== '380px') throw Error('Compact layout did not load');
+          if (getComputedStyle($('timer-panel')).width !== '580px') throw Error('Chess clock layout did not load');
           $('settings-toggle').click();
           if ($('settings').hidden) throw Error('Settings did not open');
           const soundWasOn = $('sound').getAttribute('aria-pressed') === 'true';
           if(soundWasOn) $('sound').click();
-          $('start').click();
+          $('work-paddle').click();
           if (!$('timer-panel').classList.contains('running')) throw Error('Start failed');
           $('start').click();
           if ($('start-label').textContent !== 'Resume') throw Error('Pause failed');
+          $('work-paddle').click();
+          $('work-paddle').click();
+          if (!$('rest-display').classList.contains('active')) throw Error('Paddle switching failed');
+          if (!$('work-paddle').disabled || $('rest-paddle').disabled) throw Error('Paddle state failed');
+          $('start').click();
           $('skip').click();
-          if ($('watch-phase').textContent !== 'REST') throw Error('Skip failed');
+          if (!$('work-display').classList.contains('active') && $('status').textContent !== 'COMPLETE') throw Error('Skip failed');
           $('reset').click();
           if ($('workMin').disabled) throw Error('Reset failed');
           $('settings-toggle').click();

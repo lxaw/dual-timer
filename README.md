@@ -1,8 +1,8 @@
 # Little Interval
 
-A compact pixel-art work/rest timer with an analog stopwatch and start/stop clicks.
+A compact pixel-art work/rest timer styled as a chess clock, with bold segmented displays and mechanical button clicks.
 
-The stopwatch sits directly on the desktop in a transparent, borderless Mac window. It has a Dock icon and native menus. No browser, internet connection, or account is required.
+The clock sits directly on the desktop in a transparent, borderless Mac window. It has a Dock icon and native menus. No browser, internet connection, or account is required.
 
 ## Build and run
 
@@ -22,14 +22,16 @@ bash mac/build.sh "$HOME/Desktop/Little Interval.app"
 
 ## Use
 
-- Click the gear or the duration summary to set work and rest durations in minutes and seconds, then choose 1–20 rounds.
+- Click the gear to set work and rest durations in minutes and seconds, then choose 1–20 rounds.
 - Each round includes both work and rest, including the final round.
 - Click **Start** to start. Use the same button to pause and resume.
+- Both clocks remain visible; the highlighted display and lowered paddle identify the active side. The inactive display shows its configured duration for the next interval.
+- Press the active paddle to start or resume. While running, press it to end the current interval and switch clocks. Work and rest also switch automatically when their time expires.
 - The left control resets the session; the right control skips the current interval.
 - Press **Space** to start or pause when you aren’t editing a field or focused on a button.
-- Use the speaker button to toggle the clicks and transition chimes.
+- Use the speaker button to toggle the mechanical clicks. Completion uses a double click.
 - Reset an active session to change its durations. Settings are remembered on this Mac.
-- Drag the stopwatch crown to move the timer. Use the × and − buttons to close or minimize it.
+- Drag the center bridge between the paddles to move the timer. Use the × and − buttons to close or minimize it.
 - Mac shortcuts: **⌘ Return** starts/pauses, **⌘ N** resets, **⌘ ]** skips, **⇧ ⌘ M** toggles sound, and **⌘ ,** opens settings.
 
 The timer uses deadlines to account for elapsed time when callbacks are delayed. The Mac app keeps running when minimized and prevents idle system sleep during a running session. Pausing or resetting releases that sleep prevention. Keep the app open during your session; closing it ends the session, while retaining your settings.
@@ -39,7 +41,7 @@ The timer uses deadlines to account for elapsed time when callbacks are delayed.
 - `index.html` — interface and original pixel illustrations
 - `style.css` — responsive layout and styling
 - `timer.js` — interval timing engine
-- `app.js` — controls, Web Audio, settings storage, and stopwatch rendering
+- `app.js` — controls, Web Audio, settings storage, and segmented clock rendering
 - `mac/` — native Mac application, app icon generator, and build script
 
 The app uses the built-in macOS WebKit engine to display its bundled interface; it does not open or require a browser. The app is signed locally for this Mac, rather than notarized for public distribution.
@@ -60,4 +62,6 @@ After building, a brief native app smoke test checks resource loading, rendering
 
 The timing assertions cover phase boundaries, pause/resume, background catch-up, skipping, completion, and restart.
 
-The native smoke test checks bundled resource loading, stopwatch rendering, transparent styling, settings visibility, start/pause/skip/reset, sound toggling, native state updates, and sleep-prevention lifecycle. It also verifies that the Mac window is transparent and borderless.
+The chess-clock interface passed 32 additional UI and audio assertions, including paddle switching, automatic transitions, completion, input bounds, compact layout, and an offline-rendered click checked for an audible signal, no clipping, and decay to silence.
+
+The native smoke test checks bundled resource loading, segmented displays, transparent styling, settings visibility, paddles, start/pause/skip/reset, sound toggling, native state updates, and sleep-prevention lifecycle. It also verifies that the Mac window is transparent and borderless.

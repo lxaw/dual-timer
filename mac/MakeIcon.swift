@@ -14,14 +14,19 @@ for (size, name) in sizes {
     color(0xf4f1e8)
     c.addPath(CGPath(roundedRect: CGRect(x:3,y:3,width:58,height:58), cornerWidth: 12, cornerHeight: 12, transform: nil))
     c.fillPath()
-    rect(28,8,10,4,0x344338); rect(30,12,6,5,0x344338)
-    rect(47,15,5,5,0x344338)
-    let points = [(24,16),(40,16),(40,18),(46,18),(46,22),(50,22),(50,28),(52,28),(52,42),(50,42),(50,48),(46,48),(46,52),(40,52),(40,54),(24,54),(24,52),(18,52),(18,48),(14,48),(14,42),(12,42),(12,28),(14,28),(14,22),(18,22),(18,18),(24,18)]
-    color(0x344338);c.beginPath();c.move(to:CGPoint(x:points[0].0,y:points[0].1));for p in points.dropFirst(){c.addLine(to:CGPoint(x:p.0,y:p.1))};c.closePath();c.fillPath()
-    rect(24,19,16,32,0x8b9980);rect(19,22,26,26,0x8b9980);rect(15,28,34,14,0x8b9980)
-    rect(25,22,14,26,0xfaf8ed);rect(22,25,20,20,0xfaf8ed);rect(18,29,28,12,0xfaf8ed)
-    rect(31,24,2,3,0x899b78);rect(31,43,2,3,0x899b78);rect(20,34,3,2,0x899b78);rect(41,34,3,2,0x899b78)
-    rect(31,27,2,13,0xce704a);rect(29,33,6,5,0x344338);rect(31,35,2,1,0xfaf8ed)
+    rect(12,17,17,7,0x202b25);rect(14,19,13,3,0xc7975f)
+    rect(35,14,17,8,0x202b25);rect(37,16,13,4,0xb1b89e)
+    rect(9,24,46,26,0x202b25);rect(7,27,50,20,0x202b25)
+    rect(11,27,42,20,0x65725d)
+    rect(12,28,19,14,0x202b25);rect(33,28,19,14,0x202b25)
+    rect(14,30,15,10,0xece6bf);rect(35,30,15,10,0xaeb99c)
+    let patterns = ["2":["111","001","111","100","111"], "5":["111","100","111","001","111"], "0":["111","101","101","101","111"]]
+    for (digit,x) in [("2",16),("5",23),("0",37),("5",44)] {
+        for (y,row) in patterns[digit]!.enumerated() {
+            for (column,pixel) in row.enumerated() where pixel == "1" { rect(x+column,32+y,1,1,0x202b25) }
+        }
+    }
+    rect(24,44,16,2,0x202b25);rect(13,50,8,3,0x202b25);rect(43,50,8,3,0x202b25)
     let image = c.makeImage()!
     let rep = NSBitmapImageRep(cgImage: image)
     try rep.representation(using: .png, properties: [:])!.write(to: URL(fileURLWithPath:destination).appendingPathComponent("icon_\(name).png"))
