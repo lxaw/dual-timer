@@ -1,6 +1,8 @@
 (() => {
   'use strict';
   const $ = id => document.getElementById(id);
+  const appName = document.title;
+  const settingsKey = 'little-interval'; // Retain preferences from earlier versions.
   const fields = ['workMin', 'workSec', 'restMin', 'restSec', 'rounds'];
   const clock = new IntervalTimer();
   let soundEnabled = true;
@@ -102,7 +104,7 @@
     return { work: +$('workMin').value * 60 + +$('workSec').value, rest: +$('restMin').value * 60 + +$('restSec').value, rounds: +$('rounds').value };
   }
   function save() {
-    try { localStorage.setItem('little-interval', JSON.stringify({ ...clock.config, soundEnabled })); } catch (_) {}
+    try { localStorage.setItem(settingsKey, JSON.stringify({ ...clock.config, soundEnabled })); } catch (_) {}
     window.webkit?.messageHandlers?.interval?.postMessage({ type: 'settings', settings: { ...clock.config, soundEnabled } });
   }
   function updatePlan() {
@@ -136,7 +138,7 @@
       paddle.setAttribute('aria-label', label);
       paddle.title = label;
     }
-    if (changed) document.title = state === 'ready' ? 'Little Interval' : complete ? 'Complete — Little Interval' : `${time} · ${phase === 'work' ? 'Work' : 'Rest'} — Little Interval`;
+    if (changed) document.title = state === 'ready' ? appName : complete ? `Complete — ${appName}` : `${time} · ${phase === 'work' ? 'Work' : 'Rest'} — ${appName}`;
     $('round-label').textContent = `${round} / ${config.rounds}`;
     $('round-label').setAttribute('aria-label', `Round ${round} of ${config.rounds}`);
     if (state !== renderedState || phaseIndex !== renderedIndex) {
@@ -209,7 +211,7 @@
     if (event.code === 'Space' && !event.repeat && !/INPUT|TEXTAREA|BUTTON|SELECT|A/.test(event.target.tagName)) { event.preventDefault(); toggle(); }
   });
   try {
-    const saved = window.littleIntervalSettings || JSON.parse(localStorage.getItem('little-interval'));
+    const saved = window.dualTimerSettings || JSON.parse(localStorage.getItem(settingsKey));
     if (saved && typeof saved === 'object') {
       for (const phase of ['work', 'rest']) {
         if (Number.isFinite(saved[phase]) && saved[phase] > 0) {
@@ -251,6 +253,6 @@
     }
     render();
   }
-  window.littleIntervalTick = tick;
+  window.dualTimerTick = tick;
   setInterval(tick, 100);
 })();

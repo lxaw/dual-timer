@@ -17,11 +17,11 @@ final class MinimizeButton: NSButton {
     override func acceptsFirstMouse(for event: NSEvent?) -> Bool { true }
 
     override func draw(_ dirtyRect: NSRect) {
-        let ink = NSColor(srgbRed: 0.125, green: 0.17, blue: 0.145, alpha: 1)
+        let ink = NSColor.black
         ink.setFill()
         bounds.fill()
-        let fill = isHighlighted ? NSColor(srgbRed: 0.85, green: 0.60, blue: 0.22, alpha: 1)
-                                 : NSColor(srgbRed: 1, green: 0.8, blue: 0.35, alpha: 1)
+        let fill = isHighlighted ? NSColor(srgbRed: 0.36, green: 0.56, blue: 0, alpha: 1)
+                                 : NSColor(srgbRed: 118/255, green: 185/255, blue: 0, alpha: 1)
         fill.setFill()
         bounds.insetBy(dx: 2, dy: 2).fill()
         ink.setFill()
@@ -30,6 +30,7 @@ final class MinimizeButton: NSButton {
 }
 
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
+    let appName = Bundle.main.object(forInfoDictionaryKey: "CFBundleDisplayName") as? String ?? "Dual Timer"
     var window: NSWindow!
     var webView: WKWebView!
     let clockFaces = DragHandle(frame: .zero)
@@ -49,14 +50,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         if !smokeTest, let settings = UserDefaults.standard.dictionary(forKey: "timerSettings"),
            let json = try? JSONSerialization.data(withJSONObject: settings),
            let text = String(data: json, encoding: .utf8) {
-            config.userContentController.addUserScript(WKUserScript(source: "window.littleIntervalSettings = \(text);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
+            config.userContentController.addUserScript(WKUserScript(source: "window.dualTimerSettings = \(text);", injectionTime: .atDocumentStart, forMainFrameOnly: true))
         }
         webView = WKWebView(frame: .zero, configuration: config)
         webView.navigationDelegate = self
         webView.setValue(false, forKey: "drawsBackground")
         webView.allowsBackForwardNavigationGestures = false
         window = TimerWindow(contentRect: NSRect(x: 0, y: 0, width: 580, height: 310), styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
-        window.title = "Little Interval"
+        window.title = appName
         window.isOpaque = false
         window.isMovable = true
         window.isReleasedWhenClosed = false
@@ -90,7 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.loadFileURL(url, allowingReadAccessTo: url.deletingLastPathComponent())
         heartbeat = Timer(timeInterval: 0.25, repeats: true) { [weak self] _ in
             guard let self = self, self.currentState == "running" else { return }
-            self.webView.evaluateJavaScript("window.littleIntervalTick?.()", completionHandler: nil)
+            self.webView.evaluateJavaScript("window.dualTimerTick?.()", completionHandler: nil)
         }
         RunLoop.main.add(heartbeat!, forMode: .common)
         if smokeTest {
@@ -103,14 +104,14 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         NSApp.mainMenu = menu
         let appItem = NSMenuItem()
         menu.addItem(appItem)
-        let appMenu = NSMenu(title: "Little Interval")
+        let appMenu = NSMenu(title: appName)
         appItem.submenu = appMenu
-        appMenu.addItem(withTitle: "About Little Interval", action: #selector(about), keyEquivalent: "")
+        appMenu.addItem(withTitle: "About \(appName)", action: #selector(about), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Hide Little Interval", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
+        appMenu.addItem(withTitle: "Hide \(appName)", action: #selector(NSApplication.hide(_:)), keyEquivalent: "h")
         appMenu.addItem(withTitle: "Show All", action: #selector(NSApplication.unhideAllApplications(_:)), keyEquivalent: "")
         appMenu.addItem(.separator())
-        appMenu.addItem(withTitle: "Quit Little Interval", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
+        appMenu.addItem(withTitle: "Quit \(appName)", action: #selector(NSApplication.terminate(_:)), keyEquivalent: "q")
 
         let timerItem = NSMenuItem()
         menu.addItem(timerItem)
@@ -146,8 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
 
     @objc func about() {
         NSApp.orderFrontStandardAboutPanel(options: [
-            .applicationName: "Little Interval",
-            .applicationVersion: Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "1.1",
+            .applicationName: appName,
             .credits: NSAttributedString(string: "Work and rest interval timer.")
         ])
     }
@@ -196,7 +196,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             currentState = state
             let time = body["time"] as? String ?? ""
             let phase = body["phase"] as? String == "rest" ? "Rest" : "Work"
-            window.title = state == "ready" ? "Little Interval" : state == "complete" ? "Complete — Little Interval" : "\(time) · \(phase)\(state == "paused" ? " · Paused" : "") — Little Interval"
+            window.title = state == "ready" ? appName : state == "complete" ? "Complete — \(appName)" : "\(time) · \(phase)\(state == "paused" ? " · Paused" : "") — \(appName)"
             NSApp.dockTile.badgeLabel = state == "running" ? time : state == "paused" ? "Ⅱ" : nil
             if state == "running", activity == nil {
                 activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .idleSystemSleepDisabled], reason: "Running a work and rest timer")
@@ -281,7 +281,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         guard sound as? String == "false", !window.isMiniaturized else { return fail("Shift-Command-M failed.") }
         toggleTimer()
         for useShortcut in [false, true] {
-            let trigger = useShortcut ? "Command-M" : "Yellow button"
+            let trigger = useShortcut ? "Command-M" : "Minimize button"
             if useShortcut { toggleSettings() }
             try await Task.sleep(nanoseconds: 300_000_000)
             guard let content = window.contentView, window.isMovable,
@@ -321,7 +321,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             exit(1)
         }
         let alert = NSAlert()
-        alert.messageText = "Little Interval couldn’t open"
+        alert.messageText = "\(appName) couldn’t open"
         alert.informativeText = message
         alert.runModal()
         NSApp.terminate(nil)
