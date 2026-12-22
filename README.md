@@ -1,8 +1,8 @@
 # Little Interval
 
-A pixel-art work/rest timer with an analog stopwatch, gentle synthesized clicks, and a round-by-round timeline.
+A compact pixel-art work/rest timer with an analog stopwatch and start/stop clicks.
 
-Little Interval runs in its own Mac window, with a Dock icon and native menus. No browser, internet connection, or account is required.
+The stopwatch sits directly on the desktop in a transparent, borderless Mac window. It has a Dock icon and native menus. No browser, internet connection, or account is required.
 
 ## Build and run
 
@@ -22,14 +22,15 @@ bash mac/build.sh "$HOME/Desktop/Little Interval.app"
 
 ## Use
 
-- Set work and rest durations in minutes and seconds, then choose 1–20 rounds.
+- Click the gear or the duration summary to set work and rest durations in minutes and seconds, then choose 1–20 rounds.
 - Each round includes both work and rest, including the final round.
-- Click **Let’s begin** to start. Use the same button to pause and resume.
+- Click **Start** to start. Use the same button to pause and resume.
 - The left control resets the session; the right control skips the current interval.
 - Press **Space** to start or pause when you aren’t editing a field or focused on a button.
-- Use **Sound on/off** to toggle the soft clicks and transition chimes.
+- Use the speaker button to toggle the clicks and transition chimes.
 - Reset an active session to change its durations. Settings are remembered on this Mac.
-- Mac shortcuts: **⌘ Return** starts/pauses, **⌘ N** resets, **⌘ ]** skips, and **⇧ ⌘ M** toggles sound.
+- Drag the stopwatch crown to move the timer. Use the × and − buttons to close or minimize it.
+- Mac shortcuts: **⌘ Return** starts/pauses, **⌘ N** resets, **⌘ ]** skips, **⇧ ⌘ M** toggles sound, and **⌘ ,** opens settings.
 
 The timer uses deadlines to account for elapsed time when callbacks are delayed. The Mac app keeps running when minimized and prevents idle system sleep during a running session. Pausing or resetting releases that sleep prevention. Keep the app open during your session; closing it ends the session, while retaining your settings.
 
@@ -57,6 +58,6 @@ After building, a brief native app smoke test checks resource loading, rendering
 "dist/Little Interval.app/Contents/MacOS/LittleInterval" --smoke-test
 ```
 
-21 timing assertions and 20 headless Chrome browser assertions passed, covering phase boundaries, pause/resume, background catch-up, skipping, completion, input limits, controls, and desktop/mobile horizontal overflow.
+The timing assertions cover phase boundaries, pause/resume, background catch-up, skipping, completion, and restart.
 
-The built Mac app also passed a native launch check for bundled resource loading, stopwatch rendering, styles, start/pause/skip/reset, sound toggling, native state updates, and sleep-prevention lifecycle. Its local code signature and application property list were verified.
+The native smoke test checks bundled resource loading, stopwatch rendering, transparent styling, settings visibility, start/pause/skip/reset, sound toggling, native state updates, and sleep-prevention lifecycle. It also verifies that the Mac window is transparent and borderless.

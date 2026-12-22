@@ -57,22 +57,10 @@
     const { work, rest, rounds } = clock.config;
     const total = (work + rest) * rounds;
     const hours = Math.floor(total / 3600), minutes = Math.floor(total % 3600 / 60), seconds = total % 60;
-    $('session-total').textContent = [hours && `${hours}h`, minutes && `${minutes}m`, seconds && `${seconds}s`].filter(Boolean).join(' ') + ' total';
-    $('timeline').replaceChildren();
-    for (let round = 0; round < rounds; round++) {
-      const group = document.createElement('div');
-      group.className = 'timeline-round';
-      for (const phase of ['work', 'rest']) {
-        const segment = document.createElement('div');
-        segment.className = `timeline-segment ${phase}`;
-        segment.style.flex = clock.config[phase];
-        segment.title = `Round ${round + 1}: ${phase}, ${formatTime(clock.config[phase])}`;
-        segment.setAttribute('aria-label', segment.title);
-        segment.append(document.createElement('span'));
-        group.append(segment);
-      }
-      $('timeline').append(group);
-    }
+    $('session-total').textContent = 'Total ' + [hours && `${hours}h`, minutes && `${minutes}m`, seconds && `${seconds}s`].filter(Boolean).join(' ');
+    $('work-duration').textContent = formatTime(work);
+    $('rest-duration').textContent = formatTime(rest);
+    $('round-count').textContent = `×${rounds}`;
     save();
     render();
   }
@@ -87,34 +75,25 @@
     $('watch-hand').style.transform = `rotate(${progress * 360}deg)`;
     if (time !== renderedTime) {
       $('watch-time').textContent = time;
-      document.title = state === 'ready' ? 'Little Interval — Work. Rest. Repeat.' : complete ? 'Nicely done! — Little Interval' : `${time} · ${phase === 'work' ? 'Work' : 'Rest'} — Little Interval`;
       renderedTime = time;
     }
-    $('round-label').textContent = `ROUND ${pad(round)} / ${pad(config.rounds)}`;
-    const segments = $('timeline').querySelectorAll('.timeline-segment');
-    segments.forEach((segment, index) => {
-      segment.classList.toggle('done', complete || index < phaseIndex);
-      segment.classList.toggle('current', !complete && state !== 'ready' && index === phaseIndex);
-      segment.firstElementChild.style.width = !complete && index === phaseIndex ? `${progress * 100}%` : '0%';
-    });
+    if (changed) document.title = state === 'ready' ? 'Little Interval' : complete ? 'Complete — Little Interval' : `${time} · ${phase === 'work' ? 'Work' : 'Rest'} — Little Interval`;
+    $('round-label').textContent = `${round} / ${config.rounds}`;
+    $('round-label').setAttribute('aria-label', `Round ${round} of ${config.rounds}`);
     if (state !== renderedState || phaseIndex !== renderedIndex) {
       $('timer-panel').classList.toggle('running', state === 'running');
       $('timer-panel').classList.toggle('resting', phase === 'rest');
       $('timer-panel').classList.toggle('completed', complete);
-      $('work-chip').classList.toggle('active', phase === 'work' && !complete);
-      $('rest-chip').classList.toggle('active', phase === 'rest' && !complete);
-      $('status').lastChild.textContent = ' ' + ({ ready: 'READY WHEN YOU ARE', running: phase === 'work' ? 'A LITTLE FOCUS TIME' : 'TAKE A LITTLE BREATHER', paused: 'TAKE YOUR TIME · PAUSED', complete: 'ALL DONE. NICELY DONE.' }[state]);
-      $('watch-phase').textContent = complete ? 'NICELY DONE!' : state === 'paused' ? 'ON A LITTLE PAUSE' : phase === 'work' ? 'LET’S FOCUS' : 'BREATHE EASY';
-      $('start-label').textContent = { ready: 'Let’s begin', running: 'Pause timer', paused: 'Keep going', complete: 'Go again' }[state];
+      $('status').textContent = { ready: 'READY', running: 'RUNNING', paused: 'PAUSED', complete: 'COMPLETE' }[state];
+      $('watch-phase').textContent = phase === 'work' ? 'WORK' : 'REST';
+      $('start-label').textContent = { ready: 'Start', running: 'Pause', paused: 'Resume', complete: 'Restart' }[state];
       $('start-icon').textContent = state === 'running' ? 'Ⅱ' : '▶';
       $('start').setAttribute('aria-label', { ready: 'Start session', running: 'Pause timer', paused: 'Resume timer', complete: 'Start a new session' }[state]);
       $('skip').disabled = state === 'ready' || complete;
       const locked = state === 'running' || state === 'paused';
       for (const id of fields) $(id).disabled = locked;
       document.querySelectorAll('[data-adjust]').forEach(button => { button.disabled = locked; });
-      $('settings-note').textContent = locked ? 'Reset the session to adjust your rhythm.' : 'Yours to adjust until you press start.';
-      $('session-caption').textContent = complete ? 'You made time for yourself. That counts.' : `${config.rounds} round${config.rounds === 1 ? '' : 's'}. A fresh start with every one.`;
-      $('session-progress').textContent = complete ? 'GOOD WORK ✦' : state === 'ready' ? 'LET’S DO THIS ↗' : `${Math.min(phaseIndex, config.rounds * 2)} / ${config.rounds * 2} INTERVALS DONE`;
+      $('settings-note').textContent = locked ? 'Reset to edit.' : '';
       renderedState = state;
       renderedIndex = phaseIndex;
     }
@@ -125,7 +104,7 @@
     if (clock.state === 'running') {
       clock.pause();
       playSound('pause');
-      announce(clock.state === 'complete' ? 'Session complete. Nicely done!' : 'Timer paused.');
+      announce(clock.state === 'complete' ? 'Session complete.' : 'Timer paused.');
     } else {
       clock.start();
       playSound('start');
@@ -139,19 +118,19 @@
     renderedState = '';
     renderedTime = '';
     playSound('pause');
-    announce('Session reset. Ready when you are.');
+    announce('Session reset.');
     render();
   });
   $('skip').addEventListener('click', () => {
     clock.skip();
     playSound(clock.state === 'complete' ? 'complete' : 'phase');
-    announce(clock.state === 'complete' ? 'Session complete. Nicely done!' : `${clock.phase} interval. Round ${clock.round}.`);
+    announce(clock.state === 'complete' ? 'Session complete.' : `${clock.phase} interval. Round ${clock.round}.`);
     render();
   });
   function renderSound() {
     $('sound').setAttribute('aria-pressed', String(soundEnabled));
     $('sound').setAttribute('aria-label', `Turn sound ${soundEnabled ? 'off' : 'on'}`);
-    $('sound').querySelector('span').textContent = `Sound ${soundEnabled ? 'on' : 'off'}`;
+    $('sound').title = `Turn sound ${soundEnabled ? 'off' : 'on'}`;
   }
   $('sound').addEventListener('click', () => { soundEnabled = !soundEnabled; renderSound(); playSound(); save(); });
   document.querySelectorAll('[data-adjust]').forEach(button => button.addEventListener('click', () => {
@@ -191,13 +170,27 @@
     }
   } catch (_) {}
   renderSound();
-  if (window.webkit?.messageHandlers?.interval) document.querySelector('.brand').addEventListener('click', event => event.preventDefault());
+  const native = window.webkit?.messageHandlers?.interval;
+  if (native) document.body.classList.add('native');
+  function toggleSettings() {
+    const open = $('settings').hidden;
+    $('settings').hidden = !open;
+    $('settings-toggle').setAttribute('aria-expanded', String(open));
+    $('settings-summary').setAttribute('aria-expanded', String(open));
+  }
+  $('settings-toggle').addEventListener('click', toggleSettings);
+  $('settings-summary').addEventListener('click', toggleSettings);
+  $('close-window').addEventListener('click', () => native?.postMessage({ type: 'close' }));
+  $('minimize-window').addEventListener('click', () => native?.postMessage({ type: 'minimize' }));
+  if (native) new ResizeObserver(() => {
+    native.postMessage({ type: 'resize', height: Math.ceil($('timer-panel').getBoundingClientRect().height) });
+  }).observe($('timer-panel'));
   updatePlan();
   function tick() {
     if (clock.state !== 'running') return;
     if (clock.tick()) {
       playSound(clock.state === 'complete' ? 'complete' : 'phase');
-      announce(clock.state === 'complete' ? 'All rounds complete. Nicely done!' : `${clock.phase === 'work' ? 'Time to focus' : 'Time for a breather'}. Round ${clock.round} of ${clock.config.rounds}.`);
+      announce(clock.state === 'complete' ? 'All rounds complete.' : `${clock.phase === 'work' ? 'Work' : 'Rest'}. Round ${clock.round} of ${clock.config.rounds}.`);
     }
     render();
   }

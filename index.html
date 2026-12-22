@@ -3,68 +3,57 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#f4f1e8">
-  <title>Little Interval — Work. Rest. Repeat.</title>
+  <title>Little Interval</title>
   <link rel="stylesheet" href="style.css">
   <script src="timer.js" defer></script>
   <script src="app.js" defer></script>
 </head>
 <body>
-  <div class="page">
-    <header class="site-header">
-      <a class="brand" href="./" aria-label="Little Interval home"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M12 0h8v8h8v8h-8v8h-8v-8H4V8h8z" fill="currentColor"/><path d="M12 8h8v8h-8z" fill="#f4f1e8"/><path d="M24 24h8v8h-8z" fill="#d9774c"/></svg><span>little interval<span class="brand-dot">.</span></span></a>
-      <div class="header-right"><span class="header-note">LESS RUSH. MORE RHYTHM.</span><button class="sound-toggle" id="sound" aria-label="Turn sound off" aria-pressed="true"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8v8M20 5v14"/></svg><span>Sound on</span></button></div>
-    </header>
-
-    <main>
-      <section class="intro" aria-labelledby="title"><div class="eyebrow"><span class="tiny-star">✦</span> A SMALL TIMER FOR A GOOD DAY</div><h1 id="title">Find your little rhythm<span>.</span></h1><p>A little focus. A little breather. One good round at a time.</p></section>
-
-      <div class="workspace">
-        <section class="settings panel" aria-labelledby="settings-title">
-          <div class="panel-heading"><h2 id="settings-title">Make it your time</h2><span class="pixel-cross" aria-hidden="true">+</span></div>
-          <p class="section-description">Set your pace. We’ll keep the rhythm.</p>
-
-          <fieldset class="phase-setting work-setting"><legend><span class="number-tag">01</span> Work <span class="phase-caption">TIME TO FOCUS</span></legend><div class="time-inputs"><label><span class="input-shell"><button type="button" data-adjust="workMin:-1" aria-label="Decrease work minutes">−</button><input id="workMin" type="number" min="0" max="180" value="25" inputmode="numeric" aria-label="Work minutes"><button type="button" data-adjust="workMin:1" aria-label="Increase work minutes">+</button></span><span class="unit">MINUTES</span></label><span class="colon">:</span><label><span class="input-shell"><button type="button" data-adjust="workSec:-1" aria-label="Decrease work seconds">−</button><input id="workSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Work seconds"><button type="button" data-adjust="workSec:1" aria-label="Increase work seconds">+</button></span><span class="unit">SECONDS</span></label></div></fieldset>
-
-          <fieldset class="phase-setting rest-setting"><legend><span class="number-tag">02</span> Rest <span class="phase-caption">ROOM TO BREATHE</span></legend><div class="time-inputs"><label><span class="input-shell"><button type="button" data-adjust="restMin:-1" aria-label="Decrease rest minutes">−</button><input id="restMin" type="number" min="0" max="180" value="5" inputmode="numeric" aria-label="Rest minutes"><button type="button" data-adjust="restMin:1" aria-label="Increase rest minutes">+</button></span><span class="unit">MINUTES</span></label><span class="colon">:</span><label><span class="input-shell"><button type="button" data-adjust="restSec:-1" aria-label="Decrease rest seconds">−</button><input id="restSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Rest seconds"><button type="button" data-adjust="restSec:1" aria-label="Increase rest seconds">+</button></span><span class="unit">SECONDS</span></label></div></fieldset>
-
-          <div class="repeat-setting"><div><label for="rounds">Repeat rounds</label><p>Work + rest = one round</p></div><div class="round-stepper"><button type="button" data-adjust="rounds:-1" aria-label="Decrease rounds">−</button><input id="rounds" type="number" min="1" max="20" value="4" inputmode="numeric" aria-label="Number of rounds"><button type="button" data-adjust="rounds:1" aria-label="Increase rounds">+</button></div></div>
-          <p id="settings-note" class="settings-note">Yours to adjust until you press start.</p>
-
-          <div class="desk-note"><svg class="plant" viewBox="0 0 64 64" aria-hidden="true"><path fill="#c9d3b0" d="M12 8h12v4h8v8h-4v4H16v-4h-4zM40 4h8v8h4v12h-4v4H36V12h4zM40 28h16v12H44v4h-8V32z"/><path fill="#5e7657" d="M28 20h4v28h-4zM32 28h8v4h-8zM24 16h4v12h-4zM40 16h4v12h-4zM32 40h12v4H32z"/><path fill="#cf7856" d="M16 44h32v8h-4v12H20V52h-4z"/><path fill="#edb092" d="M20 48h24v4H20z"/></svg><div><strong>Good things take little breaks.</strong><p>Unclench your jaw. Drop your shoulders.<br>You’ve got time.</p></div></div>
-        </section>
-
-        <section class="timer-panel panel" id="timer-panel" aria-label="Interval stopwatch">
-          <div class="timer-top"><span class="status" id="status"><span></span> READY WHEN YOU ARE</span><span class="round-label" id="round-label">ROUND 01 / 04</span></div>
-          <div class="watch-wrap">
-            <svg class="stopwatch" viewBox="0 0 400 410" role="img" aria-labelledby="watch-title watch-desc"><title id="watch-title">Analog interval stopwatch</title><desc id="watch-desc">The hand moves around the face as the current interval progresses.</desc>
-              <defs><pattern id="dial-grid" width="8" height="8" patternUnits="userSpaceOnUse"><path d="M8 0H0V8" fill="none" stroke="#e5e2d5" stroke-width=".5"/></pattern></defs>
+  <main class="timer-device" id="timer-panel" aria-label="Interval timer">
+    <div class="utility-controls">
+      <div class="window-controls">
+        <button class="utility-button native-only" id="close-window" aria-label="Close timer" title="Close">×</button>
+        <button class="utility-button native-only" id="minimize-window" aria-label="Minimize timer" title="Minimize">−</button>
+      </div>
+      <div class="preferences-controls">
+        <button class="utility-button" id="sound" aria-label="Turn sound off" aria-pressed="true" title="Turn sound off"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 9h4l5-4v14l-5-4H3zM16 8v8M20 5v14"/></svg></button>
+        <button class="utility-button" id="settings-toggle" aria-label="Timer settings" aria-expanded="false" aria-controls="settings" title="Settings"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 3h6v4h4v3h2v4h-2v3h-4v4H9v-4H5v-3H3v-4h2V7h4z"/><path d="M10 10h4v4h-4z"/></svg></button>
+      </div>
+    </div>
+    <div class="watch-wrap">
+      <svg class="stopwatch" viewBox="0 0 400 410" role="img" aria-labelledby="watch-title watch-desc"><title id="watch-title">Analog interval stopwatch</title><desc id="watch-desc">The hand moves around the face as the current interval progresses.</desc>
               <path d="M173 6h54v12h-8v24h-38V18h-8z" fill="#38483c"/><path d="M181 6h38v8h-38z" fill="#829079"/><path d="M181 19h38v8h-38z" fill="#59674f"/>
               <path d="m311 60 15-15 25 25-15 15z" fill="#38483c"/><path d="m321 50 5-5 25 25-5 5z" fill="#829079"/>
               <path d="M144 40h112v10h40v16h28v24h20v32h16v40h10v104h-10v40h-16v32h-20v24h-28v16h-40v10H144v-10h-40v-16H76v-24H56v-32H40v-40H30V162h10v-40h16V90h20V66h28V50h40z" fill="#d8d6c7" transform="translate(0 8)"/>
               <path d="M144 40h112v10h40v16h28v24h20v32h16v40h10v104h-10v40h-16v32h-20v24h-28v16h-40v10H144v-10h-40v-16H76v-24H56v-32H40v-40H30V162h10v-40h16V90h20V66h28V50h40z" fill="#344338"/>
               <path d="M146 50h108v10h38v16h26v22h18v28h16v40h8v96h-8v40h-16v28h-18v22h-26v16h-38v10H146v-10h-38v-16H82v-22H64v-28H48v-40h-8v-96h8v-40h16V98h18V76h26V60h38z" fill="#8b9980"/>
               <path d="M149 61h102v10h36v14h23v22h17v26h14v37h8v88h-8v37h-14v26h-17v22h-23v14h-36v10H149v-10h-36v-14H90v-22H73v-26H59v-37h-8v-88h8v-37h14v-26h17V85h23V71h36z" fill="#faf8ed"/>
-              <path d="M149 61h102v10h36v14h23v22h17v26h14v37h8v88h-8v37h-14v26h-17v22h-23v14h-36v10H149v-10h-36v-14H90v-22H73v-26H59v-37h-8v-88h8v-37h14v-26h17V85h23V71h36z" fill="url(#dial-grid)"/>
               <g id="dial-ticks"></g>
               <g class="dial-numbers" fill="#65705e" text-anchor="middle"><text x="200" y="111">60</text><text x="305" y="220">15</text><text x="200" y="330">30</text><text x="94" y="220">45</text></g>
-              <text x="200" y="151" class="dial-brand" text-anchor="middle">LITTLE INTERVAL</text>
+              <text id="status" x="200" y="151" text-anchor="middle">READY</text>
               <g id="watch-hand"><path d="M196 106h8v135h-8z" fill="var(--phase-color)"/><path d="M198 101h4v8h-4z" fill="var(--phase-color)"/></g>
               <path d="M191 205h18v18h-18z" fill="#344338"/><path d="M197 211h6v6h-6z" fill="#faf8ed"/>
-              <text id="watch-time" x="200" y="275" text-anchor="middle">25:00</text>
-              <text id="watch-phase" x="200" y="297" text-anchor="middle">LET’S FOCUS</text>
+              <text id="watch-time" x="200" y="267" text-anchor="middle">25:00</text>
+              <text id="watch-phase" x="200" y="290" text-anchor="middle">WORK</text>
+            <text id="round-label" x="200" y="309" text-anchor="middle" aria-label="Round 1 of 4">1 / 4</text>
             </svg>
-          </div>
-          <div class="phase-switch" aria-label="Current phase"><span class="phase-chip active" id="work-chip"><span></span> WORK</span><span class="phase-connector">···</span><span class="phase-chip" id="rest-chip"><span></span> REST</span></div>
-          <div class="timer-controls"><button class="icon-button" id="reset" aria-label="Reset session" title="Reset session"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button><button class="start-button" id="start"><span id="start-icon" aria-hidden="true">▶</span><span id="start-label">Let’s begin</span></button><button class="icon-button" id="skip" aria-label="Skip current interval" title="Skip current interval" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button></div>
-          <p class="keyboard-hint"><kbd>space</kbd> to start or pause <span>·</span> find your flow</p>
-          <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
-        </section>
+    </div>
+    <div class="controls-housing">
+      <div class="timer-controls">
+        <button class="icon-button" id="reset" aria-label="Reset session" title="Reset"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+        <button class="start-button" id="start"><span id="start-icon" aria-hidden="true">▶</span><span id="start-label">Start</span></button>
+        <button class="icon-button" id="skip" aria-label="Skip current interval" title="Skip" disabled><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m5 5 10 7-10 7zM19 5v14"/></svg></button>
       </div>
-
-      <section class="session panel" aria-labelledby="session-title"><div class="session-heading"><h2 id="session-title">The little plan</h2><span id="session-total">2h total</span></div><div class="timeline" id="timeline"></div><div class="session-bottom"><div class="legend"><span><i class="work-dot"></i>Work</span><span><i class="rest-dot"></i>Rest</span></div><p id="session-caption">4 rounds. A fresh start with every one.</p><span id="session-progress">LET’S DO THIS ↗</span></div></section>
-    </main>
-    <footer><span>WORK. REST. REPEAT.</span><span>Made for a more mindful kind of productive. <span class="footer-flower">✳</span></span><span>ONE THING AT A TIME.</span></footer>
-  </div>
+      <button class="settings-summary" id="settings-summary" aria-label="Edit work, rest, and rounds" aria-expanded="false" aria-controls="settings"><span>Work <b id="work-duration">25:00</b></span><span>Rest <b id="rest-duration">05:00</b></span><span id="round-count">×4</span></button>
+      <section id="settings" aria-label="Timer settings" hidden>
+        <div class="settings-labels" aria-hidden="true"><span>MIN</span><span>SEC</span></div>
+        <div class="phase-setting"><label for="workMin">Work</label><div class="time-inputs"><span class="input-shell"><button type="button" data-adjust="workMin:-1" aria-label="Decrease work minutes">−</button><input id="workMin" type="number" min="0" max="180" value="25" inputmode="numeric" aria-label="Work minutes"><button type="button" data-adjust="workMin:1" aria-label="Increase work minutes">+</button></span><span class="colon">:</span><span class="input-shell"><button type="button" data-adjust="workSec:-1" aria-label="Decrease work seconds">−</button><input id="workSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Work seconds"><button type="button" data-adjust="workSec:1" aria-label="Increase work seconds">+</button></span></div></div>
+        <div class="phase-setting"><label for="restMin">Rest</label><div class="time-inputs"><span class="input-shell"><button type="button" data-adjust="restMin:-1" aria-label="Decrease rest minutes">−</button><input id="restMin" type="number" min="0" max="180" value="5" inputmode="numeric" aria-label="Rest minutes"><button type="button" data-adjust="restMin:1" aria-label="Increase rest minutes">+</button></span><span class="colon">:</span><span class="input-shell"><button type="button" data-adjust="restSec:-1" aria-label="Decrease rest seconds">−</button><input id="restSec" type="number" min="0" max="59" value="0" inputmode="numeric" aria-label="Rest seconds"><button type="button" data-adjust="restSec:1" aria-label="Increase rest seconds">+</button></span></div></div>
+        <div class="repeat-setting"><label for="rounds">Rounds</label><div class="round-stepper"><button type="button" data-adjust="rounds:-1" aria-label="Decrease rounds">−</button><input id="rounds" type="number" min="1" max="20" value="4" inputmode="numeric" aria-label="Number of rounds"><button type="button" data-adjust="rounds:1" aria-label="Increase rounds">+</button></div></div>
+        <div class="settings-footer"><span id="settings-note"></span><span id="session-total">Total 2h</span></div>
+      </section>
+    </div>
+    <div id="announcement" class="sr-only" role="status" aria-live="polite"></div>
+  </main>
 </body>
 </html>

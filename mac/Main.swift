@@ -1,6 +1,16 @@
 import AppKit
 import WebKit
 
+final class TimerWindow: NSWindow {
+    override var canBecomeKey: Bool { true }
+    override var canBecomeMain: Bool { true }
+}
+
+final class DragHandle: NSView {
+    override func mouseDown(with event: NSEvent) { window?.performDrag(with: event) }
+    override func resetCursorRects() { addCursorRect(bounds, cursor: .openHand) }
+}
+
 final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, WKScriptMessageHandler {
     var window: NSWindow!
     var webView: WKWebView!
@@ -24,15 +34,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.navigationDelegate = self
         webView.setValue(false, forKey: "drawsBackground")
         webView.allowsBackForwardNavigationGestures = false
-        window = NSWindow(contentRect: NSRect(x: 0, y: 0, width: 1080, height: 960), styleMask: [.titled, .closable, .miniaturizable, .resizable], backing: .buffered, defer: false)
+        window = TimerWindow(contentRect: NSRect(x: 0, y: 0, width: 380, height: 480), styleMask: [.borderless, .miniaturizable], backing: .buffered, defer: false)
         window.title = "Little Interval"
-        window.minSize = NSSize(width: 390, height: 640)
-        window.backgroundColor = NSColor(red: 244/255, green: 241/255, blue: 232/255, alpha: 1)
-        window.contentView = webView
-        window.setFrameAutosaveName("LittleIntervalWindow")
-        if let screen = NSScreen.main, window.frame.height > screen.visibleFrame.height {
-            window.setContentSize(NSSize(width: 1040, height: max(640, screen.visibleFrame.height - 40)))
-        }
+        window.isOpaque = false
+        window.isReleasedWhenClosed = false
+        window.backgroundColor = .clear
+        window.hasShadow = false
+        let container = NSView(frame: NSRect(x: 0, y: 0, width: 380, height: 480))
+        window.contentView = container
+        webView.frame = container.bounds
+        webView.autoresizingMask = [.width, .height]
+        container.addSubview(webView)
+        let dragHandle = DragHandle(frame: NSRect(x: 114, y: 397, width: 152, height: 70))
+        dragHandle.autoresizingMask = [.minYMargin]
+        dragHandle.toolTip = "Drag to move"
+        container.addSubview(dragHandle)
         window.center()
         window.makeKeyAndOrderFront(nil)
         NSApp.activate(ignoringOtherApps: true)
@@ -75,6 +91,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         timerMenu.addItem(.separator())
         let soundItem = timerMenu.addItem(withTitle: "Toggle Sound", action: #selector(toggleSound), keyEquivalent: "m")
         soundItem.keyEquivalentModifierMask = [.command, .shift]
+        timerMenu.addItem(withTitle: "Settings…", action: #selector(toggleSettings), keyEquivalent: ",")
         for item in timerMenu.items { item.target = self }
 
         let editItem = NSMenuItem()
@@ -93,7 +110,6 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         let windowMenu = NSMenu(title: "Window")
         windowItem.submenu = windowMenu
         windowMenu.addItem(withTitle: "Minimize", action: #selector(NSWindow.performMiniaturize(_:)), keyEquivalent: "m")
-        windowMenu.addItem(withTitle: "Zoom", action: #selector(NSWindow.performZoom(_:)), keyEquivalent: "")
         NSApp.windowsMenu = windowMenu
     }
 
@@ -101,7 +117,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         NSApp.orderFrontStandardAboutPanel(options: [
             .applicationName: "Little Interval",
             .applicationVersion: "1.0",
-            .credits: NSAttributedString(string: "A little focus. A little breather.\nAn offline, pixel-art work and rest timer.")
+            .credits: NSAttributedString(string: "Work and rest interval timer.")
         ])
     }
     func click(_ id: String) { webView.evaluateJavaScript("document.getElementById('\(id)').click()", completionHandler: nil) }
@@ -109,9 +125,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
     @objc func resetTimer() { click("reset") }
     @objc func skipTimer() { click("skip") }
     @objc func toggleSound() { click("sound") }
+    @objc func toggleSettings() { click("settings-toggle") }
 
     func userContentController(_ userContentController: WKUserContentController, didReceive message: WKScriptMessage) {
         guard let body = message.body as? [String: Any], let type = body["type"] as? String else { return }
+        if type == "close" { window.close(); return }
+        if type == "minimize" { window.miniaturize(nil); return }
+        if type == "resize", let height = body["height"] as? Double, height.isFinite {
+            let newHeight = CGFloat(max(440, min(760, height)))
+            var frame = window.frame
+            frame.origin.y += frame.height - newHeight
+            frame.size.height = newHeight
+            if let screen = window.screen, frame.minY < screen.visibleFrame.minY { frame.origin.y = screen.visibleFrame.minY }
+            window.setFrame(frame, display: true)
+            return
+        }
         if type == "settings", let settings = body["settings"] as? [String: Any], !smokeTest {
             UserDefaults.standard.set(settings, forKey: "timerSettings")
         }
@@ -119,7 +147,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
             currentState = state
             let time = body["time"] as? String ?? ""
             let phase = body["phase"] as? String == "rest" ? "Rest" : "Work"
-            window.title = state == "ready" ? "Little Interval" : state == "complete" ? "Nicely done! — Little Interval" : "\(time) · \(phase)\(state == "paused" ? " · Paused" : "") — Little Interval"
+            window.title = state == "ready" ? "Little Interval" : state == "complete" ? "Complete — Little Interval" : "\(time) · \(phase)\(state == "paused" ? " · Paused" : "") — Little Interval"
             NSApp.dockTile.badgeLabel = state == "running" ? time : state == "paused" ? "Ⅱ" : nil
             if state == "running", activity == nil {
                 activity = ProcessInfo.processInfo.beginActivity(options: [.userInitiatedAllowingIdleSystemSleep, .idleSystemSleepDisabled], reason: "Running a work and rest timer")
@@ -148,17 +176,22 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
           const $ = id => document.getElementById(id);
           if (typeof IntervalTimer !== 'function') throw Error('Timing engine did not load');
           if (document.querySelectorAll('#dial-ticks rect').length !== 60) throw Error('Dial did not render');
-          if (getComputedStyle($('timer-panel')).display !== 'flex') throw Error('Styles did not load');
+          if (getComputedStyle(document.body).backgroundColor !== 'rgba(0, 0, 0, 0)') throw Error('Background is not transparent');
+          if (getComputedStyle($('timer-panel')).width !== '380px') throw Error('Compact layout did not load');
+          $('settings-toggle').click();
+          if ($('settings').hidden) throw Error('Settings did not open');
           const soundWasOn = $('sound').getAttribute('aria-pressed') === 'true';
           if(soundWasOn) $('sound').click();
           $('start').click();
           if (!$('timer-panel').classList.contains('running')) throw Error('Start failed');
           $('start').click();
-          if ($('start-label').textContent !== 'Keep going') throw Error('Pause failed');
+          if ($('start-label').textContent !== 'Resume') throw Error('Pause failed');
           $('skip').click();
-          if (!$('rest-chip').classList.contains('active')) throw Error('Skip failed');
+          if ($('watch-phase').textContent !== 'REST') throw Error('Skip failed');
           $('reset').click();
           if ($('workMin').disabled) throw Error('Reset failed');
+          $('settings-toggle').click();
+          if (!$('settings').hidden) throw Error('Settings did not close');
           if(soundWasOn) $('sound').click();
           return 'PASS: native WKWebView loaded all resources; start, pause, skip, reset, and sound controls work.';
         })()
@@ -166,6 +199,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, WKNavigationDelegate, 
         webView.evaluateJavaScript(script) { result, error in
             if let error = error { self.fail(error.localizedDescription); return }
             guard self.currentState == "ready", self.activity == nil else { self.fail("Native state bridge failed."); return }
+            guard !self.window.isOpaque, self.window.backgroundColor.alphaComponent == 0, !self.window.styleMask.contains(.titled) else { self.fail("Native window is not transparent and borderless."); return }
             print(result ?? "PASS")
             print("PASS: native state bridge and activity lifecycle.")
             fflush(stdout)
